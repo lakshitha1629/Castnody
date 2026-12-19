@@ -210,6 +210,8 @@ form small { font-weight: 400; }
 .deliveries li span:first-child { min-width: 8rem; }
 .deliveries .delivery-failed span:nth-child(2) { color: var(--red); }
 
+.about-links { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 0.75rem; }
+
 /* forms and dialogs */
 
 .stream-form, .login form { display: grid; gap: 1.1rem; }
@@ -236,6 +238,7 @@ dialog > .dialog-actions { margin-top: 1.5rem; }
 
 .login { display: grid; align-content: center; justify-content: center; gap: 2.25rem; min-height: 100vh; padding-block: 2rem; }
 .login form { width: min(21rem, calc(100vw - 3rem)); }
+.source { justify-self: start; color: var(--muted); font-size: 0.9rem; }
 
 @media (max-width: 860px) {
   .who { display: none; }

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyRequest } from 'fastify'
@@ -17,6 +18,7 @@ import { queueEvent } from './webhooks.ts'
 
 const COOKIE = 'castnody'
 const LOGIN_DAYS = 7
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const secureCookie = config.publicUrl.startsWith('https:')
 
 const app = Fastify({ logger: { level: 'warn' }, trustProxy: true, bodyLimit: 64 * 1024 })
@@ -92,7 +94,7 @@ app.post('/api/login', { config: { rateLimit: { max: 10, timeWindow: '5 minutes'
   reply.setCookie(COOKIE, token, {
     path: '/api', httpOnly: true, sameSite: 'strict', secure: secureCookie, maxAge: LOGIN_DAYS * 86400,
   })
-  return { email }
+  return { email, version }
 })
 
 async function findApiKey(key: string) {
@@ -136,7 +138,7 @@ await app.register(async (admin) => {
   }
   const view = async (id: string) => (await listStreams(id))[0]
 
-  admin.get('/me', async (req) => ({ email: req.actor }))
+  admin.get('/me', async (req) => ({ email: req.actor, version }))
 
   admin.post('/logout', async (req, reply) => {
     await query('delete from logins where token_hash = $1', [sha256(req.cookies[COOKIE]!)])

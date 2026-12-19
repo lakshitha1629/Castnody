@@ -5,13 +5,13 @@ import { Link, Redirect, Route, Switch } from 'wouter'
 import { Activity } from './Activity'
 import { api } from './api'
 import logo from './logo.svg'
-import { Settings } from './Settings'
+import { REPO, Settings } from './Settings'
 import { StreamPage } from './StreamPage'
 import { Streams } from './Streams'
 import './styles.css'
 import { Traffic } from './Traffic'
 
-type User = { email: string }
+type User = { email: string; version: string }
 
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [error, setError] = useState('')
@@ -39,6 +39,7 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>Sign in</button>
       </form>
+      <a className="source" href={REPO}>Source code</a>
     </main>
   )
 }
@@ -76,7 +77,7 @@ function App() {
         <Route path="/streams/:id">{({ id }) => <StreamPage key={id} id={id} />}</Route>
         <Route path="/traffic" component={Traffic} />
         <Route path="/activity" component={Activity} />
-        <Route path="/settings" component={Settings} />
+        <Route path="/settings"><Settings version={user.version} /></Route>
         <Route><Redirect to="/" /></Route>
       </Switch>
     </>

@@ -3,6 +3,8 @@ import { api, usePoll, type ApiError } from './api'
 import { ago } from './format'
 import { Confirm, CopyField, Dialog } from './ui'
 
+export const REPO = 'https://github.com/lakshitha1629/Castnody'
+
 /** A form in a dialog whose result is a secret that can only be read once. */
 function SecretDialog({ title, path, field, action, label, explain, body, onClose, children }: {
   title: string
@@ -191,12 +193,21 @@ function Webhooks() {
   )
 }
 
-export function Settings() {
+export function Settings({ version }: { version: string }) {
   return (
     <main>
       <header className="page-head"><h1>Settings</h1></header>
       <ApiKeys />
       <Webhooks />
+      <section>
+        <div className="section-head"><h2>About</h2></div>
+        <p className="note">Castnody {version} is free software under the GNU AGPL, version 3.</p>
+        <p className="about-links">
+          <a href={REPO}>Source code</a>
+          <a href={`${REPO}/issues/new/choose`}>Report a problem</a>
+          <a href="https://github.com/sponsors/lakshitha1629">Sponsor</a>
+        </p>
+      </section>
     </main>
   )
 }
