@@ -1,6 +1,7 @@
 // Serves HLS to viewers: checks access, counts sessions and bytes, and keeps
 // recent segments in memory so the engine sees one request per segment.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { setTimeout } from 'node:timers/promises'
 import { config } from './config.ts'
 import { pool, query } from './db.ts'
 import { fetchHls } from './engine.ts'
@@ -21,6 +22,10 @@ type Session = {
 type File = { status: number; body: Buffer }
 
 const STREAM_TTL = 2_000
+// How long viewers can keep watching while the database is down
+const STREAM_STALE = 600_000
+const DB_RETRY = 5_000
+const DB_PATIENCE = 1_000
 const PLAYLIST_TTL = 500
 const SEGMENT_TTL = 30_000
 const CACHE_LIMIT = 256 * 2 ** 20
@@ -33,13 +38,24 @@ const files = new Map<string, { until: number; size: number; response: Promise<F
 let cachedBytes = 0
 
 function findStream(slug: string): Promise<Stream | undefined> {
-  const hit = streams.get(slug)
-  if (hit && hit.until > Date.now()) return hit.stream
-  const stream = query<Stream>(
+  const known = streams.get(slug)
+  if (known && known.until > Date.now()) return known.stream
+
+  let stream = query<Stream>(
     'select id, slug, access, enabled, max_viewers, token_version from streams where slug = $1', [slug],
   ).then((rows) => rows[0])
-  streams.set(slug, { until: Date.now() + STREAM_TTL, stream })
-  stream.catch(() => streams.delete(slug))
+  if (known) {
+    // Players stall if the database is down and we wait for it, so use what we had.
+    const fallback = () => {
+      entry.until = Date.now() + DB_RETRY
+      return known.stream
+    }
+    stream = Promise.race([stream.catch(fallback), setTimeout(DB_PATIENCE).then(() => known.stream)])
+  } else {
+    stream.catch(() => streams.delete(slug))
+  }
+  const entry = { until: Date.now() + STREAM_TTL, stream }
+  streams.set(slug, entry)
   return stream
 }
 
@@ -211,7 +227,7 @@ async function saveSessions(): Promise<void> {
 function dropExpired(): void {
   const now = Date.now()
   for (const [id, s] of sessions) if (s.lastSeen < now - windowMs && !(s.watched && s.dirty)) sessions.delete(id)
-  for (const [slug, s] of streams) if (s.until < now) streams.delete(slug)
+  for (const [slug, s] of streams) if (s.until < now - STREAM_STALE) streams.delete(slug)
   for (const [key, f] of files) if (f.until < now) forget(key)
 }
 

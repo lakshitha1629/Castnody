@@ -10,7 +10,10 @@
 	}
 
 	handle /hls/* {
-		reverse_proxy edge:3001
+		reverse_proxy edge:3001 {
+			# ride out an edge restart instead of failing viewers
+			lb_try_duration 5s
+		}
 	}
 
 	handle {

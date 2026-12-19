@@ -5,7 +5,7 @@ import { config } from './config.ts'
 // Byte counters are bigint. They stay far below 2^53, so plain numbers are fine.
 pg.types.setTypeParser(pg.types.builtins.INT8, Number)
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 })
+export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10, connectionTimeoutMillis: 2000 })
 pool.on('error', (err) => console.error('idle database connection failed:', err.message))
 
 export async function query<T extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
