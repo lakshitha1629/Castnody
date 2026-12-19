@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { usePoll, type Host, type Metrics } from './api'
 import { Chart } from './Chart'
 import { bitrate, bytes, duration } from './format'
-import { RangePicker } from './ui'
+import { Card, RangePicker } from './ui'
 
 const ranges = [['1h', 'Hour'], ['24h', 'Day'], ['7d', 'Week'], ['30d', 'Month']] as const
 type Range = (typeof ranges)[number][0]
@@ -19,12 +19,10 @@ export function TrafficReport({ streamId }: { streamId?: string }) {
     points.map((p) => ({ at: p.at, value: (p[key] * 8) / 1000 / step }))
 
   return (
-    <section>
-      <div className="section-head">
-        <h2>Traffic and viewers</h2>
-        <a href={`/api/metrics.csv?${search}`} download>Export CSV</a>
-        <RangePicker options={ranges} value={range} onChange={setRange} />
-      </div>
+    <Card title="Traffic and viewers" actions={<>
+      <a href={`/api/metrics.csv?${search}`} download>Export CSV</a>
+      <RangePicker options={ranges} value={range} onChange={setRange} />
+    </>}>
       {error && <p className="banner" role="alert">{error.message}</p>}
       <dl className="facts">
         <div><dt>Delivered</dt><dd>{bytes(sum('egress'))}</dd></div>
@@ -43,7 +41,7 @@ export function TrafficReport({ streamId }: { streamId?: string }) {
         Viewers are estimated from playback sessions that fetched video in the last few seconds. Someone who reloads
         the player counts as a new session.
       </p>
-    </section>
+    </Card>
   )
 }
 
@@ -67,8 +65,7 @@ export function Traffic() {
     <main>
       <header className="page-head"><h1>Traffic</h1></header>
       <TrafficReport />
-      <section>
-        <div className="section-head"><h2>Server</h2></div>
+      <Card title="Server">
         {host ? <>
           <Meter label="CPU" value={host.cpu} text={`${Math.round(host.cpu)}%, load ${host.load1.toFixed(2)}`} />
           <Meter label="Memory" value={(100 * host.memUsed) / host.memTotal}
@@ -76,7 +73,7 @@ export function Traffic() {
           <Meter label="Disk" value={(100 * host.diskUsed) / host.diskTotal}
             text={`${bytes(host.diskUsed)} of ${bytes(host.diskTotal)}`} />
         </> : <p className="note">The first reading arrives a few seconds after the server starts.</p>}
-      </section>
+      </Card>
     </main>
   )
 }

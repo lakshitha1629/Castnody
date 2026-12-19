@@ -6,6 +6,27 @@ export function StatusLabel({ status }: { status: Status }) {
   return <span className={`status status-${status}`}>{statusText[status]}</span>
 }
 
+/** A titled box around an inset panel. `flush` is for lists that run to the panel's edge. */
+export function Card({ title, note, actions, flush, children }: {
+  title?: string
+  note?: ReactNode
+  actions?: ReactNode
+  flush?: boolean
+  children?: ReactNode
+}) {
+  return (
+    <section className="card">
+      {title && (
+        <header>
+          <div><h2>{title}</h2>{note && <p>{note}</p>}</div>
+          {actions && <div className="card-actions">{actions}</div>}
+        </header>
+      )}
+      {children && <div className={flush ? 'well flush' : 'well'}>{children}</div>}
+    </section>
+  )
+}
+
 export function CopyField({ label, value, copy, children }: {
   label: string
   value: string
@@ -44,7 +65,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="dialog-title">
       <h2 id="dialog-title">{title}</h2>
-      {children}
+      <div className="well">{children}</div>
     </dialog>
   )
 }

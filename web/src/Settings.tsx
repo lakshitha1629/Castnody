@@ -1,9 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api, usePoll, type ApiError } from './api'
 import { ago } from './format'
-import { Confirm, CopyField, Dialog } from './ui'
+import { Card, Confirm, CopyField, Dialog } from './ui'
 
 export const REPO = 'https://github.com/lakshitha1629/Castnody'
+export const SPONSOR = 'https://github.com/sponsors/lakshitha1629'
 
 /** A form in a dialog whose result is a secret that can only be read once. */
 function SecretDialog({ title, path, field, action, label, explain, body, onClose, children }: {
@@ -61,10 +62,10 @@ function ApiKeys() {
   const [adding, setAdding] = useState(false)
   const [revoking, setRevoking] = useState<ApiKey | null>(null)
   return (
-    <section>
-      <div className="section-head"><h2>API keys</h2><button onClick={() => setAdding(true)}>Create key</button></div>
-      <p className="note">For scripts and other systems that create streams or read their numbers.</p>
+    <Card title="API keys" note="For scripts and other systems that create streams or read their numbers." flush
+      actions={<button onClick={() => setAdding(true)}>Create key</button>}>
       {error && <p className="banner" role="alert">{error.message}</p>}
+      {keys?.length === 0 && <p className="nothing">No API keys yet.</p>}
       <ul className="rows">
         {keys?.map((k) => (
           <li key={k.id}>
@@ -98,7 +99,7 @@ function ApiKeys() {
           Anything using this key stops working straight away.
         </Confirm>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -141,11 +142,11 @@ function Webhooks() {
   }
 
   return (
-    <section>
-      <div className="section-head"><h2>Webhooks</h2><button onClick={() => setAdding(true)}>Add webhook</button></div>
-      <p className="note">Sends a signed request to your server when a stream's status changes. Failed requests are tried
-        again for about two and a half hours.</p>
+    <Card title="Webhooks" flush
+      note="Sends a signed request to your server when a stream's status changes. Failed requests are tried again for about two and a half hours."
+      actions={<button onClick={() => setAdding(true)}>Add webhook</button>}>
       {(error || failure) && <p className="banner" role="alert">{failure || error?.message}</p>}
+      {hooks?.length === 0 && <p className="nothing">No webhooks yet.</p>}
       <ul className="rows">
         {hooks?.map((h) => (
           <li key={h.id}>
@@ -189,7 +190,7 @@ function Webhooks() {
           {removing.url} won't get any more requests, including ones waiting to be retried.
         </Confirm>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -199,15 +200,14 @@ export function Settings({ version }: { version: string }) {
       <header className="page-head"><h1>Settings</h1></header>
       <ApiKeys />
       <Webhooks />
-      <section>
-        <div className="section-head"><h2>About</h2></div>
-        <p className="note">Castnody {version} is free software under the GNU AGPL, version 3.</p>
+      <Card title="About">
+        <p>Castnody {version} is free software under the GNU AGPL, version 3.</p>
         <p className="about-links">
           <a href={REPO}>Source code</a>
           <a href={`${REPO}/issues/new/choose`}>Report a problem</a>
-          <a href="https://github.com/sponsors/lakshitha1629">Sponsor</a>
+          <a href={SPONSOR}>Sponsor</a>
         </p>
-      </section>
+      </Card>
     </main>
   )
 }

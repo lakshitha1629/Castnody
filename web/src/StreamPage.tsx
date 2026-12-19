@@ -6,7 +6,7 @@ import { ago, bitrate, bytes, duration } from './format'
 import { Player } from './Player'
 import { StreamForm } from './StreamForm'
 import { TrafficReport } from './Traffic'
-import { Confirm, CopyField, StatusLabel } from './ui'
+import { Card, Confirm, CopyField, StatusLabel } from './ui'
 
 type Asking = 'stop' | 'rotate' | 'revoke' | 'delete' | null
 
@@ -14,8 +14,7 @@ function Connection({ stream, onRotate }: { stream: Stream; onRotate: () => void
   const [key, setKey] = useState<string | null>(null)
   const getKey = async () => (await api<{ key: string }>(`/streams/${stream.id}/key`)).key
   return (
-    <section>
-      <div className="section-head"><h2>Encoder</h2></div>
+    <Card title="Encoder">
       <CopyField label="Server" value={stream.rtmpServer} />
       <CopyField label="Stream key" value={key ?? stream.maskedKey} copy={key ? undefined : getKey}>
         <button type="button" className="quiet"
@@ -26,7 +25,7 @@ function Connection({ stream, onRotate }: { stream: Stream; onRotate: () => void
       </CopyField>
       <p className="note">In OBS, open Settings, Stream, choose Custom and paste both. Use H.264 video, AAC audio and a
         keyframe interval of 2 s.</p>
-    </section>
+    </Card>
   )
 }
 
@@ -47,8 +46,7 @@ function Playback({ stream, onRevoke }: { stream: Stream; onRevoke: () => void }
   }
 
   return (
-    <section>
-      <div className="section-head"><h2>Playback</h2></div>
+    <Card title="Playback">
       {stream.access === 'public' ? <CopyField label="HLS URL" value={stream.playbackUrl} /> : <>
         <div className="link-maker">
           <label>
@@ -63,7 +61,7 @@ function Playback({ stream, onRevoke }: { stream: Stream; onRevoke: () => void }
         {error && <p className="form-error" role="alert">{error}</p>}
         {link && <CopyField label={`Works until ${new Date(link.expiresAt).toLocaleString()}`} value={link.url} />}
       </>}
-    </section>
+    </Card>
   )
 }
 
@@ -91,7 +89,9 @@ const waiting: Partial<Record<Stream['status'], string>> = {
   stopped: 'Encoders and viewers are turned away until you start this stream.',
 }
 
-export function StreamPage({ id }: { id: string }) {
+const tabs = [['', 'Overview'], ['traffic', 'Traffic'], ['activity', 'Activity'], ['settings', 'Settings']] as const
+
+export function StreamPage({ id, tab = '' }: { id: string; tab?: string }) {
   const { data: stream, error, refresh } = usePoll<Stream>(`/streams/${id}`)
   const [asking, setAsking] = useState<Asking>(null)
   const [failure, setFailure] = useState('')
@@ -121,9 +121,8 @@ export function StreamPage({ id }: { id: string }) {
     <main>
       <header className="page-head">
         <div>
-          <Link href="/" className="back">Streams</Link>
-          <h1>{stream.name}</h1>
-          <StatusLabel status={stream.status} />
+          <p className="crumbs"><Link href="/">Streams</Link> / {stream.name}</p>
+          <h1>{stream.name} <StatusLabel status={stream.status} /></h1>
         </div>
         <div className="actions">
           {stream.status === 'stopped'
@@ -138,32 +137,33 @@ export function StreamPage({ id }: { id: string }) {
       {(failure || error) && <p className="banner" role="alert">{failure || error?.message}</p>}
       {stream.error && <p className="banner" role="alert">{stream.error}</p>}
 
-      <div className="stage">
-        <div>
-          <div className="screen">
-            {stream.status === 'live' ? <Player stream={stream} /> : <p>{waiting[stream.status]}</p>}
+      <nav className="tabs" aria-label={stream.name}>
+        {tabs.map(([key, label]) => (
+          <Link key={key} href={`/streams/${id}${key && `/${key}`}`} aria-current={key === tab ? 'page' : undefined}>{label}</Link>
+        ))}
+      </nav>
+
+      {tab === '' && (
+        <div className="stage">
+          <Card title="Preview">
+            <div className="screen">
+              {stream.status === 'live' ? <Player stream={stream} /> : <p>{waiting[stream.status]}</p>}
+            </div>
+            <Facts stream={stream} />
+          </Card>
+          <div className="stack">
+            <Connection key={keyVersion} stream={stream} onRotate={() => setAsking('rotate')} />
+            <Playback key={stream.access} stream={stream} onRevoke={() => setAsking('revoke')} />
           </div>
-          <Facts stream={stream} />
         </div>
-        <div>
-          <Connection key={keyVersion} stream={stream} onRotate={() => setAsking('rotate')} />
-          <Playback key={stream.access} stream={stream} onRevoke={() => setAsking('revoke')} />
-        </div>
-      </div>
-
-      <TrafficReport streamId={id} />
-
-      <div className="columns">
-        <section>
-          <div className="section-head"><h2>Activity</h2></div>
-          <ActivityLog streamId={id} />
-        </section>
-        <section>
-          <div className="section-head"><h2>Settings</h2></div>
-          <StreamForm stream={stream} onSaved={refresh} />
-          <button className="danger-link" onClick={() => setAsking('delete')}>Delete this stream</button>
-        </section>
-      </div>
+      )}
+      {tab === 'traffic' && <TrafficReport streamId={id} />}
+      {tab === 'activity' && <ActivityLog streamId={id} />}
+      {tab === 'settings' && <>
+        <Card title="Settings"><StreamForm stream={stream} onSaved={refresh} /></Card>
+        <Card title="Delete this stream" note="Removes its key, metrics and activity for good."
+          actions={<button className="danger-text" onClick={() => setAsking('delete')}>Delete stream</button>} />
+      </>}
 
       {asking === 'stop' && (
         <Confirm title={`Stop ${stream.name}?`} action="Stop stream" onClose={close} onConfirm={() => post('stop')}>

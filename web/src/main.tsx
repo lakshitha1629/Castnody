@@ -1,11 +1,12 @@
 import '@fontsource-variable/figtree'
 import { StrictMode, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Link, Redirect, Route, Switch } from 'wouter'
+import { Link, Redirect, Route, Switch, useLocation } from 'wouter'
 import { Activity } from './Activity'
 import { api } from './api'
+import { Icon, type IconName } from './icons'
 import logo from './logo.svg'
-import { REPO, Settings } from './Settings'
+import { REPO, Settings, SPONSOR } from './Settings'
 import { StreamPage } from './StreamPage'
 import { Streams } from './Streams'
 import './styles.css'
@@ -44,7 +45,42 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
   )
 }
 
-const navClass = (active: boolean) => (active ? 'current' : '')
+const pages: [group: string, links: [href: string, label: string, icon: IconName][]][] = [
+  ['Streaming', [['/', 'Streams', 'streams'], ['/traffic', 'Traffic', 'traffic'], ['/activity', 'Activity', 'activity']]],
+  ['Manage', [['/settings', 'Settings', 'settings']]],
+]
+
+function Sidebar({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const [path] = useLocation()
+  const current = (href: string) => path === href || (href === '/' && path.startsWith('/streams/'))
+  return (
+    <nav className="sidebar" aria-label="Main">
+      <Link href="/" className="brand" aria-label="Castnody home">
+        <img src={logo} alt="" width={113} height={28} /><span>v{user.version}</span>
+      </Link>
+      <div className="nav-groups">
+        {pages.map(([group, links]) => (
+          <div key={group}>
+            <p>{group}</p>
+            {links.map(([href, label, icon]) => (
+              <Link key={href} href={href} className="nav-item" aria-current={current(href) ? 'page' : undefined}>
+                <span className="tile"><Icon name={icon} /></span>{label}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="nav-foot">
+        <a href={REPO} className="nav-item"><span className="tile"><Icon name="code" /></span>Source code</a>
+        <a href={SPONSOR} className="nav-item"><span className="tile"><Icon name="heart" /></span>Sponsor</a>
+      </div>
+      <div className="account">
+        <span title={user.email}>{user.email}</span>
+        <button className="quiet" onClick={onSignOut}>Sign out</button>
+      </div>
+    </nav>
+  )
+}
 
 function App() {
   const [user, setUser] = useState<User | null>()
@@ -60,27 +96,18 @@ function App() {
   if (user === null) return <Login onLogin={setUser} />
 
   return (
-    <>
-      <nav className="top">
-        <Link href="/" aria-label="Castnody home"><img src={logo} alt="" width={129} height={32} /></Link>
-        <div className="links">
-          <Link href="/" className={navClass}>Streams</Link>
-          <Link href="/traffic" className={navClass}>Traffic</Link>
-          <Link href="/activity" className={navClass}>Activity</Link>
-          <Link href="/settings" className={navClass}>Settings</Link>
-        </div>
-        <span className="who">{user.email}</span>
-        <button className="quiet" onClick={() => api('/logout', 'POST').finally(() => setUser(null))}>Sign out</button>
-      </nav>
+    <div className="app">
+      <Sidebar user={user} onSignOut={() => api('/logout', 'POST').finally(() => setUser(null))} />
       <Switch>
         <Route path="/" component={Streams} />
         <Route path="/streams/:id">{({ id }) => <StreamPage key={id} id={id} />}</Route>
+        <Route path="/streams/:id/:tab">{({ id, tab }) => <StreamPage key={id} id={id} tab={tab} />}</Route>
         <Route path="/traffic" component={Traffic} />
         <Route path="/activity" component={Activity} />
         <Route path="/settings"><Settings version={user.version} /></Route>
         <Route><Redirect to="/" /></Route>
       </Switch>
-    </>
+    </div>
   )
 }
 

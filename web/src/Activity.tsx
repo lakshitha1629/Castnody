@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { usePoll, type LogEntry } from './api'
+import { Card } from './ui'
 
 export function ActivityLog({ streamId }: { streamId?: string }) {
   const [search, setSearch] = useState('')
@@ -8,11 +9,12 @@ export function ActivityLog({ streamId }: { streamId?: string }) {
   const { data: entries, error } = usePoll<LogEntry[]>(`/events?${params}`)
 
   return (
-    <>
-      <input type="search" className="search" placeholder="Search activity" aria-label="Search activity"
+    <Card title={streamId ? 'Activity' : 'All streams'} flush actions={
+      <input type="search" placeholder="Search activity" aria-label="Search activity"
         value={search} onChange={(e) => setSearch(e.target.value)} />
+    }>
       {error && <p className="banner" role="alert">{error.message}</p>}
-      {entries?.length === 0 && <p className="note">{q ? `Nothing matches "${q}".` : 'Nothing has happened yet.'}</p>}
+      {entries?.length === 0 && <p className="nothing">{q ? `Nothing matches "${q}".` : 'Nothing has happened yet.'}</p>}
       <ol className="log">
         {entries?.map((e) => (
           <li key={e.id} className={`log-${e.level}`}>
@@ -24,7 +26,7 @@ export function ActivityLog({ streamId }: { streamId?: string }) {
           </li>
         ))}
       </ol>
-    </>
+    </Card>
   )
 }
 
