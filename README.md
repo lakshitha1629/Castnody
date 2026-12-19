@@ -42,7 +42,7 @@ OBS ──RTMP──> engine ──HLS──> edge ──> proxy ──HTTPS─�
 
 - **engine**: MediaMTX. One shared instance, one path per stream. It asks the API before letting anyone publish.
 - **edge** (`server/src/edge.ts`): the only way to the HLS output. Checks playback tokens on playlists and segments, counts sessions and bytes, and caches segments in memory.
-- **worker** (`server/src/worker.ts`): polls the engine every 5 seconds for status, bitrate and segment freshness, enforces limits, records server load and deletes old data.
+- **worker** (`server/src/worker.ts`): polls the engine every 5 seconds for status, bitrate and segment freshness, enforces limits, sends webhooks, records server load and deletes old data.
 - **api** (`server/src/api.ts`): login, stream management and reports. Runs database migrations on start.
 - **proxy**: Caddy, serving the dashboard (`web/`) and TLS.
 
@@ -55,6 +55,12 @@ A viewer is a playback session that requested something in the last 30 seconds (
 Publisher IP addresses appear in the activity log when a connection is rejected. They are deleted with the log after `EVENTS_RETENTION_DAYS`.
 
 Plan bandwidth as viewers × bitrate: 100 viewers at 3 Mbps need about 300 Mbps.
+
+## Integrations
+
+The Settings page has API keys and webhooks. See [docs/api.md](docs/api.md) for the endpoints and how to verify a webhook.
+
+To use separate domains for the dashboard and playback, point both at the server, then set `SITE_ADDRESS`, `PUBLIC_URL` and `PLAYBACK_URL` in `.env` and run `./install.sh` again.
 
 ## Upkeep
 
