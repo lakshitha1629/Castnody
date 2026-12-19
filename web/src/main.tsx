@@ -5,6 +5,7 @@ import { Link, Redirect, Route, Switch } from 'wouter'
 import { Activity } from './Activity'
 import { api } from './api'
 import logo from './logo.svg'
+import { Settings } from './Settings'
 import { StreamPage } from './StreamPage'
 import { Streams } from './Streams'
 import './styles.css'
@@ -65,6 +66,7 @@ function App() {
           <Link href="/" className={navClass}>Streams</Link>
           <Link href="/traffic" className={navClass}>Traffic</Link>
           <Link href="/activity" className={navClass}>Activity</Link>
+          <Link href="/settings" className={navClass}>Settings</Link>
         </div>
         <span className="who">{user.email}</span>
         <button className="quiet" onClick={() => api('/logout', 'POST').finally(() => setUser(null))}>Sign out</button>
@@ -74,6 +76,7 @@ function App() {
         <Route path="/streams/:id">{({ id }) => <StreamPage key={id} id={id} />}</Route>
         <Route path="/traffic" component={Traffic} />
         <Route path="/activity" component={Activity} />
+        <Route path="/settings" component={Settings} />
         <Route><Redirect to="/" /></Route>
       </Switch>
     </>
