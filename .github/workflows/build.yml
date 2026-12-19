@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main, dev]
+    paths-ignore: ['**.md', 'docs/**', 'website/**']
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  stack:
+    name: Install and sign in
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: ./install.sh local
+      - name: Sign in and create a stream
+        run: |
+          . ./.env
+          curl -fsS --retry 5 --retry-all-errors http://localhost:8080/ > /dev/null
+          curl -fsS -c cookies -H 'content-type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" http://localhost:8080/api/login > /dev/null
+          curl -fsS -b cookies -H 'content-type: application/json' \
+            -d '{"name":"Test","slug":"test"}' http://localhost:8080/api/streams
+      - name: Logs
+        if: failure()
+        run: docker compose logs

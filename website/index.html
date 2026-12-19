@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castnody: host live streams on your own server</title>
+<meta name="description" content="Free, open-source control panel for live video. RTMP in from OBS, HLS out to any player, on your own VPS.">
+<meta property="og:title" content="Castnody">
+<meta property="og:description" content="Host live streams on your own server. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lakshitha1629.github.io/Castnody/">
+<meta property="og:image" content="https://lakshitha1629.github.io/Castnody/media/logo.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#081324;--panel:#10203a;--line:#223553;--text:#f2f6fc;--muted:#9aacc6;--mint:#0ef1c6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+a{color:var(--mint)}
+a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding-top:14px;padding-bottom:14px}
+header img{width:36px;height:36px}
+header strong{font-size:19px;margin-right:auto}
+header a{color:var(--muted);text-decoration:none}
+header a:hover{color:var(--text)}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.1;margin:56px 0 16px;max-width:16ch}
+h2{font-size:28px;line-height:1.25;margin:0 0 8px}
+.lead{font-size:20px;color:var(--muted);max-width:60ch;margin:0 0 26px}
+.btn{display:inline-block;padding:12px 22px;border-radius:8px;background:var(--mint);color:#04221c;font-weight:600;text-decoration:none;margin:0 10px 10px 0}
+.btn.alt{background:none;color:var(--text);border:1px solid var(--line)}
+.small{font-size:15px;color:var(--muted)}
+figure{margin:32px 0 0}
+figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px}
+section{padding:52px 0 0}
+section p{max-width:65ch;color:var(--muted);margin:0}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px 36px;margin:24px 0 0}
+dt{font-weight:600}
+dd{margin:4px 0 0;color:var(--muted)}
+pre{margin:20px 0;padding:16px 18px;background:var(--panel);border-radius:8px;overflow-x:auto;font:15px/1.6 ui-monospace,Consolas,monospace}
+footer{margin-top:64px;border-top:1px solid var(--line);padding:24px 0 40px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="favicon.svg" alt=""><strong>castnody</strong>
+  <a href="#features">Features</a><a href="#install">Install</a>
+  <a href="https://github.com/lakshitha1629/Castnody/blob/main/docs/USER_GUIDE.md">User guide</a>
+  <a href="https://github.com/lakshitha1629/Castnody">GitHub</a>
+  <a href="https://github.com/sponsors/lakshitha1629">Sponsor</a>
+</div></header>
+<main class="wrap">
+  <h1>Host live streams on your own server</h1>
+  <p class="lead">Create a stream, point OBS at it, and play it on any website, app or TV. Castnody is a free, open-source control panel that sets up everything in between.</p>
+  <a class="btn" href="#install">Install Castnody</a>
+  <a class="btn alt" href="https://github.com/lakshitha1629/Castnody">View the source</a>
+  <p class="small">Early version. Needs a Linux server with Docker.</p>
+  <figure><img src="media/streams.png" width="1360" height="850" alt="The streams page, with a picture from each live stream, its viewers and its bitrate"></figure>
+
+  <section><h2>Everything about a stream in one place</h2>
+    <p>Preview the picture, copy the encoder settings and the playback URL, and see how many people are watching.</p>
+    <figure><img loading="lazy" src="media/stream.png" width="1360" height="850" alt="A stream's page, with its preview, encoder settings, playback URL and traffic"></figure></section>
+
+  <section><h2>Know what it costs you</h2>
+    <p>Viewers, sessions and traffic by the hour, day, week or month, next to the load on your server. Export it all as CSV.</p>
+    <figure><img loading="lazy" src="media/traffic.png" width="1360" height="850" alt="The traffic page, with charts for viewers, delivered and received traffic, and server load"></figure></section>
+
+  <section id="features"><h2>What it does</h2>
+    <dl>
+      <div><dt>Many streams, one server</dt><dd>Each has its own key, limits and settings. Stopping one leaves the others on air.</dd></div>
+      <div><dt>Plays everywhere</dt><dd>Standard HLS for browsers, phones, TVs and set-top boxes.</dd></div>
+      <div><dt>Private when you need it</dt><dd>Signed links that expire, and that you can revoke within seconds.</dd></div>
+      <div><dt>Says what is wrong</dt><dd>Wrong key, unsupported codec or stalled encoder: the activity log tells you which.</dd></div>
+      <div><dt>Fits into your systems</dt><dd>A REST API with scoped keys, and signed webhooks when a stream goes live or drops.</dd></div>
+      <div><dt>Respects viewers</dt><dd>No tracking scripts, and no viewer IP addresses stored.</dd></div>
+    </dl></section>
+
+  <section id="install"><h2>Install</h2>
+    <p>Point a domain at your server, open ports 80, 443 and 1935, and run:</p>
+    <pre>git clone https://github.com/lakshitha1629/Castnody.git
+cd Castnody
+./install.sh stream.example.com you@example.com</pre>
+    <p>To try it on your own computer, run <code>./install.sh local</code>. The <a href="https://github.com/lakshitha1629/Castnody/blob/main/docs/INSTALL.md">installation guide</a> covers updating, backups and troubleshooting.</p></section>
+
+  <section><h2>Support the project</h2>
+    <p>Castnody is free. If it saves you time or a hosting bill, you can <a href="https://github.com/sponsors/lakshitha1629">sponsor its development</a>.</p></section>
+</main>
+<footer><div class="wrap small">Licensed under AGPL-3.0. Castnody is an independent project and is not affiliated with Coolify or OBS. <a href="https://github.com/lakshitha1629/Castnody/issues">Report a problem</a></div></footer>
+</body>
+</html>
