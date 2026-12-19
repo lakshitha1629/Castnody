@@ -20,7 +20,7 @@ Castnody is a free, open-source control panel for live video on your own server.
 > [!NOTE]
 > Castnody is at an early stage (0.1). Try your whole setup before you rely on it for a real broadcast.
 
-![The streams page, with a picture from each live stream, its viewers and its bitrate](docs/media/streams.png)
+![The streams page, a table with a picture, status, viewers and bitrate for each stream](docs/media/streams.png)
 
 ## Features
 
@@ -33,21 +33,19 @@ Castnody is a free, open-source control panel for live video on your own server.
 | **Integration** | REST API with scoped keys, and signed webhooks with retries |
 | **Security** | Encrypted stream keys, encoder IP allowlists, no viewer IP addresses stored, no access to the Docker socket |
 
-![A stream's page, with its preview, encoder settings, playback URL and traffic](docs/media/stream.png)
+![A stream's page, with its preview, encoder settings and playback URL](docs/media/stream.png)
 
 ## Install
 
-You need a **Linux server** with **Docker** and the Compose plugin, a domain that points to it, and ports 80, 443 and 1935 open.
+You need a **Linux server**, a domain that points to it, and ports 80, 443 and 1935 open. Run this with your own domain and email:
 
 ```sh
-git clone https://github.com/lakshitha1629/Castnody.git
-cd Castnody
-./install.sh stream.example.com you@example.com
+curl -fsSL https://raw.githubusercontent.com/lakshitha1629/Castnody/main/install.sh | sudo sh -s -- stream.example.com you@example.com
 ```
 
-The script creates the secrets, starts everything and gets a TLS certificate. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the new `.env` file.
+It installs Docker if the server doesn't have it, puts Castnody in `/opt/castnody`, starts it and gets a TLS certificate. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `/opt/castnody/.env`.
 
-To try it on your own computer first, run `./install.sh local` and open http://localhost:8080.
+To try it on your own computer, install Docker, clone this repository and run `./install.sh local`. Then open http://localhost:8080.
 
 [docs/INSTALL.md](docs/INSTALL.md) covers Windows, updating, backups, removing and troubleshooting.
 
