@@ -1,0 +1,93 @@
+name: castnody
+
+x-server: &server
+  image: castnody-server
+  build: server
+  restart: unless-stopped
+  init: true
+  environment:
+    DATABASE_URL: postgres://castnody:${DB_PASSWORD:?run install.sh first}@db/castnody
+    APP_SECRET: ${APP_SECRET:?run install.sh first}
+    ENGINE_SECRET: ${ENGINE_SECRET:?run install.sh first}
+    PUBLIC_URL: ${PUBLIC_URL}
+    PLAYBACK_URL: ${PLAYBACK_URL:-}
+    RTMP_URL: ${RTMP_URL}
+    ADMIN_EMAIL: ${ADMIN_EMAIL}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    PLAYER_ORIGINS: ${PLAYER_ORIGINS:-*}
+    VIEWER_WINDOW_SECONDS: ${VIEWER_WINDOW_SECONDS:-30}
+    METRICS_RETENTION_DAYS: ${METRICS_RETENTION_DAYS:-90}
+    EVENTS_RETENTION_DAYS: ${EVENTS_RETENTION_DAYS:-30}
+  logging: &logging
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  api:
+    <<: *server
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:3000/api/health
+      interval: 10s
+      start_period: 20s
+      start_interval: 1s
+
+  edge:
+    <<: *server
+    command: node src/edge.ts
+    depends_on:
+      api: { condition: service_healthy }
+
+  worker:
+    <<: *server
+    command: node src/worker.ts
+    depends_on:
+      api: { condition: service_healthy }
+
+  engine:
+    image: bluenviron/mediamtx:1.22.1
+    restart: unless-stopped
+    environment:
+      MTX_HLSCDNSECRET: ${ENGINE_SECRET}
+    volumes:
+      - ./deploy/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "${RTMP_PORT:-1935}:1935"
+    depends_on:
+      api: { condition: service_healthy }
+    logging: *logging
+
+  proxy:
+    image: castnody-proxy
+    build: web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    depends_on: [api, edge]
+    logging: *logging
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: castnody
+      POSTGRES_DB: castnody
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U castnody -h 127.0.0.1
+      interval: 5s
+      start_period: 20s
+      start_interval: 1s
+    logging: *logging
+
+volumes:
+  db:
+  caddy:

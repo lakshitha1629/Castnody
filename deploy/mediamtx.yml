@@ -1,0 +1,31 @@
+logLevel: info
+
+authMethod: http
+authHTTPAddress: http://api:3000/internal/engine-auth
+# The control API is only reachable on the Compose network.
+authHTTPExclude:
+  - action: api
+
+api: true
+apiAddress: :9997
+
+rtmp: true
+rtmpAddress: :1935
+
+# MPEG-TS segments play on older TVs and set-top boxes as well as browsers.
+hls: true
+hlsAddress: :8888
+hlsVariant: mpegts
+hlsAlwaysRemux: true
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+
+rtsp: false
+webrtc: false
+srt: false
+moq: false
+
+paths:
+  # Any slug gets a path. Whether someone may publish to it is up to the API.
+  "~^live/[a-z0-9-]+$":
+    overridePublisher: false

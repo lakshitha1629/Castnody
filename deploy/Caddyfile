@@ -1,0 +1,23 @@
+{$SITE_ADDRESS} {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle /hls/* {
+		reverse_proxy edge:3001
+	}
+
+	handle {
+		header X-Frame-Options DENY
+		encode
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
