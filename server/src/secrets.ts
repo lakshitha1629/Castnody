@@ -4,7 +4,7 @@ import {
 import { config } from './config.ts'
 
 const derive = (purpose: string) => Buffer.from(hkdfSync('sha256', config.appSecret, '', purpose, 32))
-const streamKeyCipher = derive('stream-key')
+const storageKey = derive('stream-key')
 const playbackSigning = derive('playback')
 const sessionSigning = derive('viewer-session')
 
@@ -21,14 +21,14 @@ function sign(key: Buffer, value: string): string {
 
 export function encrypt(plain: string): string {
   const iv = randomBytes(12)
-  const cipher = createCipheriv('aes-256-gcm', streamKeyCipher, iv)
+  const cipher = createCipheriv('aes-256-gcm', storageKey, iv)
   const body = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()])
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64')
 }
 
 export function decrypt(stored: string): string {
   const raw = Buffer.from(stored, 'base64')
-  const decipher = createDecipheriv('aes-256-gcm', streamKeyCipher, raw.subarray(0, 12))
+  const decipher = createDecipheriv('aes-256-gcm', storageKey, raw.subarray(0, 12))
   decipher.setAuthTag(raw.subarray(12, 28))
   return decipher.update(raw.subarray(28), undefined, 'utf8') + decipher.final('utf8')
 }
@@ -66,6 +66,11 @@ export function checkPlaybackToken(
   if (!safeEqual(signature, sign(playbackSigning, `${streamId}.${version}.${expires}.${kind}`))) return null
   if (Number(expires) * 1000 <= now) return null
   return { preview: kind === 'p' }
+}
+
+/** Value of the Castnody-Signature header. The time is signed too, so receivers can refuse old requests. */
+export function signWebhook(secret: string, body: string, timestamp: number): string {
+  return `t=${timestamp},v1=${createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')}`
 }
 
 // Viewer session ids are signed so that made-up ids can't inflate the count.

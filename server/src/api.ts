@@ -5,33 +5,24 @@ import { z, ZodError } from 'zod'
 import { config } from './config.ts'
 import { logEvent, migrate, pool, query } from './db.ts'
 import { kickPublisher } from './engine.ts'
+import { HttpError, manage, read } from './http.ts'
+import { integrationRoutes } from './integrations.ts'
 import { ipAllowed } from './ip.ts'
 import { metrics, ranges, sessionTotals, type Range } from './metrics.ts'
 import {
   checkPassword, decrypt, encrypt, hashPassword, playbackToken, randomSecret, safeEqual, sha256,
 } from './secrets.ts'
 import { encoderKey, listStreams, newStream, slugFromPath, streamUpdate, type StreamRow } from './streams.ts'
-
-declare module 'fastify' {
-  interface FastifyRequest { email: string }
-}
+import { queueEvent } from './webhooks.ts'
 
 const COOKIE = 'castnody'
 const LOGIN_DAYS = 7
 const secureCookie = config.publicUrl.startsWith('https:')
 
-class HttpError extends Error {
-  statusCode: number
-  constructor(statusCode: number, message: string) {
-    super(message)
-    this.statusCode = statusCode
-  }
-}
-
 const app = Fastify({ logger: { level: 'warn' }, trustProxy: true, bodyLimit: 64 * 1024 })
 await app.register(cookie)
 await app.register(rateLimit, { global: false })
-app.decorateRequest('email', '')
+app.decorateRequest('actor', '')
 
 app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
   if (err instanceof ZodError) {
@@ -104,15 +95,35 @@ app.post('/api/login', { config: { rateLimit: { max: 10, timeWindow: '5 minutes'
   return { email }
 })
 
+async function findApiKey(key: string) {
+  const [found] = await query<{ id: string; name: string; scope: string }>(
+    'select id, name, scope from api_keys where token_hash = $1', [sha256(key)])
+  if (found) {
+    await query(`update api_keys set last_used_at = now()
+      where id = $1 and (last_used_at is null or last_used_at < now() - interval '1 minute')`, [found.id])
+  }
+  return found
+}
+
 await app.register(async (admin) => {
   admin.addHook('onRequest', async (req) => {
+    const bearer = req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1]
+    if (bearer) {
+      const key = await findApiKey(bearer)
+      if (!key) throw new HttpError(401, 'This API key is not valid')
+      const { scope } = req.routeOptions.config
+      if (!scope) throw new HttpError(403, "API keys can't use this endpoint")
+      if (scope === 'manage' && key.scope !== 'manage') throw new HttpError(403, 'This API key is read-only')
+      req.actor = `API key "${key.name}"`
+      return
+    }
     const token = req.cookies[COOKIE]
     const [user] = token
       ? await query<{ email: string }>(`select email from logins join users on users.id = user_id
           where token_hash = $1 and expires_at > now()`, [sha256(token)])
       : []
     if (!user) throw new HttpError(401, 'Sign in to continue')
-    req.email = user.email
+    req.actor = user.email
   })
 
   async function load(req: FastifyRequest): Promise<StreamRow> {
@@ -125,16 +136,18 @@ await app.register(async (admin) => {
   }
   const view = async (id: string) => (await listStreams(id))[0]
 
-  admin.get('/me', async (req) => ({ email: req.email }))
+  admin.get('/me', async (req) => ({ email: req.actor }))
 
   admin.post('/logout', async (req, reply) => {
     await query('delete from logins where token_hash = $1', [sha256(req.cookies[COOKIE]!)])
     return reply.clearCookie(COOKIE, { path: '/api' }).code(204).send()
   })
 
-  admin.get('/streams', () => listStreams())
+  await admin.register(integrationRoutes)
 
-  admin.post('/streams', async (req, reply) => {
+  admin.get('/streams', read, () => listStreams())
+
+  admin.post('/streams', manage, async (req, reply) => {
     const s = newStream.parse(req.body)
     const [row] = await query<{ id: string }>(`
       insert into streams (name, slug, access, max_bitrate_kbps, max_viewers, allowed_ips, key_enc)
@@ -142,13 +155,13 @@ await app.register(async (admin) => {
     [s.name, s.slug, s.access ?? 'public', s.maxBitrateKbps ?? null, s.maxViewers ?? null,
       s.allowedIps ?? [], encrypt(randomSecret())])
     if (!row) return reply.code(409).send({ error: 'Another stream already uses this slug', field: 'slug' })
-    await logEvent(row.id, 'info', 'Stream created', req.email)
+    await logEvent(row.id, 'info', 'Stream created', req.actor)
     return reply.code(201).send(await view(row.id))
   })
 
-  admin.get('/streams/:id', async (req) => view((await load(req)).id))
+  admin.get('/streams/:id', read, async (req) => view((await load(req)).id))
 
-  admin.patch('/streams/:id', async (req) => {
+  admin.patch('/streams/:id', manage, async (req) => {
     const stream = await load(req)
     const s = streamUpdate.parse(req.body)
     await query(`update streams set name = $2, access = $3, max_bitrate_kbps = $4, max_viewers = $5, allowed_ips = $6
@@ -157,58 +170,59 @@ await app.register(async (admin) => {
       s.maxBitrateKbps === undefined ? stream.max_bitrate_kbps : s.maxBitrateKbps,
       s.maxViewers === undefined ? stream.max_viewers : s.maxViewers,
       s.allowedIps ?? stream.allowed_ips])
-    await logEvent(stream.id, 'info', 'Settings changed', req.email)
+    await logEvent(stream.id, 'info', 'Settings changed', req.actor)
     return view(stream.id)
   })
 
-  admin.delete('/streams/:id', async (req, reply) => {
+  admin.delete('/streams/:id', manage, async (req, reply) => {
     const stream = await load(req)
+    if (stream.status === 'live' || stream.status === 'error') await queueEvent('stream.offline', stream)
     // Row first: once it is gone the encoder can't get back in after the kick.
     await query('delete from streams where id = $1', [stream.id])
-    await logEvent(null, 'warn', `Deleted stream ${stream.name} (${stream.slug})`, req.email)
+    await logEvent(null, 'warn', `Deleted stream ${stream.name} (${stream.slug})`, req.actor)
     await kickPublisher(stream.slug)
     return reply.code(204).send()
   })
 
-  admin.post('/streams/:id/start', async (req) => {
+  admin.post('/streams/:id/start', manage, async (req) => {
     const stream = await load(req)
     if (!stream.enabled) {
-      await query("update streams set enabled = true, status = 'ready', error = null where id = $1", [stream.id])
-      await logEvent(stream.id, 'info', 'Stream started', req.email)
+      await query('update streams set enabled = true where id = $1', [stream.id])
+      await logEvent(stream.id, 'info', 'Stream started', req.actor)
     }
     return view(stream.id)
   })
 
-  admin.post('/streams/:id/stop', async (req) => {
+  admin.post('/streams/:id/stop', manage, async (req) => {
     const stream = await load(req)
     if (stream.enabled) {
       await query('update streams set enabled = false where id = $1', [stream.id])
-      await logEvent(stream.id, 'info', 'Stream stopped', req.email)
+      await logEvent(stream.id, 'info', 'Stream stopped', req.actor)
       await kickPublisher(stream.slug)
     }
     return view(stream.id)
   })
 
-  admin.post('/streams/:id/restart', async (req) => {
+  admin.post('/streams/:id/restart', manage, async (req) => {
     const stream = await load(req)
     if (!stream.enabled) throw new HttpError(409, 'Start the stream first')
-    await logEvent(stream.id, 'info', 'Stream restarted', req.email)
+    await logEvent(stream.id, 'info', 'Stream restarted', req.actor)
     await kickPublisher(stream.slug)
     return view(stream.id)
   })
 
-  admin.get('/streams/:id/key', async (req, reply) => {
+  admin.get('/streams/:id/key', manage, async (req, reply) => {
     const stream = await load(req)
-    await logEvent(stream.id, 'info', 'Stream key viewed', req.email)
+    await logEvent(stream.id, 'info', 'Stream key viewed', req.actor)
     reply.header('cache-control', 'no-store')
     return { key: encoderKey(stream) }
   })
 
-  admin.post('/streams/:id/rotate-key', async (req, reply) => {
+  admin.post('/streams/:id/rotate-key', manage, async (req, reply) => {
     const stream = await load(req)
     const key_enc = encrypt(randomSecret())
     await query('update streams set key_enc = $2 where id = $1', [stream.id, key_enc])
-    await logEvent(stream.id, 'warn', 'Stream key replaced', req.email)
+    await logEvent(stream.id, 'warn', 'Stream key replaced', req.actor)
     await kickPublisher(stream.slug)
     reply.header('cache-control', 'no-store')
     return { key: encoderKey({ slug: stream.slug, key_enc }) }
@@ -218,12 +232,12 @@ await app.register(async (admin) => {
     minutes: z.number().int().min(1).max(60 * 24 * 30).default(60),
     preview: z.boolean().default(false),
   })
-  admin.post('/streams/:id/playback-token', async (req) => {
+  admin.post('/streams/:id/playback-token', manage, async (req) => {
     const stream = await load(req)
     const { minutes, preview } = tokenRequest.parse(req.body ?? {})
     const expires = Math.floor(Date.now() / 1000) + minutes * 60
     const token = playbackToken(stream.id, stream.token_version, expires, preview)
-    if (!preview) await logEvent(stream.id, 'info', `Playback link created, valid for ${minutes} min`, req.email)
+    if (!preview) await logEvent(stream.id, 'info', `Playback link created, valid for ${minutes} min`, req.actor)
     return {
       token,
       expiresAt: new Date(expires * 1000),
@@ -231,15 +245,15 @@ await app.register(async (admin) => {
     }
   })
 
-  admin.post('/streams/:id/revoke-tokens', async (req, reply) => {
+  admin.post('/streams/:id/revoke-tokens', manage, async (req, reply) => {
     const stream = await load(req)
     await query('update streams set token_version = token_version + 1 where id = $1', [stream.id])
-    await logEvent(stream.id, 'warn', 'All playback links revoked', req.email)
+    await logEvent(stream.id, 'warn', 'All playback links revoked', req.actor)
     return reply.code(204).send()
   })
 
   const eventSearch = z.object({ q: z.string().max(100).default(''), stream: z.uuid().optional() })
-  admin.get('/events', async (req) => {
+  admin.get('/events', read, async (req) => {
     const { q, stream } = eventSearch.parse(req.query)
     return query(`
       select e.id, e.level, e.message, e.actor, e.at, s.name as stream from events e
@@ -252,13 +266,13 @@ await app.register(async (admin) => {
     range: z.enum(Object.keys(ranges) as [Range, ...Range[]]).default('24h'),
     stream: z.uuid().optional(),
   })
-  admin.get('/metrics', async (req) => {
+  admin.get('/metrics', read, async (req) => {
     const { range, stream = null } = metricSearch.parse(req.query)
     const [points, sessions] = await Promise.all([metrics(range, stream), sessionTotals(range, stream)])
     return { points, ...sessions }
   })
 
-  admin.get('/metrics.csv', async (req, reply) => {
+  admin.get('/metrics.csv', read, async (req, reply) => {
     const { range, stream = null } = metricSearch.parse(req.query)
     const rows = (await metrics(range, stream)).map((p) =>
       [p.at.toISOString(), p.ingress, p.egress, p.viewers, p.live_seconds].join(','))
@@ -268,7 +282,7 @@ await app.register(async (admin) => {
       .send(['time,ingress_bytes,egress_bytes,peak_viewers_estimated,live_seconds', ...rows].join('\n') + '\n')
   })
 
-  admin.get('/host', async () => {
+  admin.get('/host', read, async () => {
     const [latest] = await query(`
       select at, cpu_percent as cpu, load1, mem_used as "memUsed", mem_total as "memTotal",
         disk_used as "diskUsed", disk_total as "diskTotal"

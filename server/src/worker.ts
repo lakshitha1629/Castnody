@@ -8,6 +8,7 @@ import { fetchHls, kickPublisher, listPaths, type EnginePath } from './engine.ts
 import { nextStatus, overLimit } from './health.ts'
 import { firstUri, lastUri } from './playlist.ts'
 import { slugFromPath, viewersNow, type StreamRow } from './streams.ts'
+import { eventFor, queueEvent, sendDue } from './webhooks.ts'
 
 type Publisher = {
   source: string
@@ -82,6 +83,10 @@ async function updateStream(stream: StreamRow, path: EnginePath | undefined, vie
   const video = tracks.find((t) => t.codecProps?.width)
   const audio = tracks.find((t) => t !== video && /audio|opus|mp3/i.test(t.codec))
   const kbps = seen?.p.kbps.at(-1) ?? null
+
+  // Queued before the status is saved: a crash in between repeats the event instead of losing it.
+  const event = eventFor(stream.status, status)
+  if (event) await queueEvent(event, stream, error)
   await query(`
     update streams set status = $2, error = $3,
       live_since = case when $2 = 'live' then coalesce(live_since, now()) end,
@@ -183,6 +188,8 @@ async function cleanUp(): Promise<void> {
   await query('delete from playback_sessions where last_seen_at < now() - make_interval(days => $1)',
     [metricsRetentionDays])
   await query('delete from events where at < now() - make_interval(days => $1)', [eventsRetentionDays])
+  await query("delete from webhook_deliveries where status <> 'pending' and created_at < now() - make_interval(days => $1)",
+    [eventsRetentionDays])
   await query("delete from host_metrics where at < now() - interval '7 days'")
   await query('delete from logins where expires_at < now()')
 }
@@ -195,6 +202,7 @@ async function every(ms: number, name: string, job: () => Promise<void>): Promis
 }
 
 every(TICK, 'stream poll', pollStreams)
+every(2_000, 'webhooks', sendDue)
 every(15_000, 'host metrics', recordHost)
 every(3_600_000, 'cleanup', cleanUp)
 
