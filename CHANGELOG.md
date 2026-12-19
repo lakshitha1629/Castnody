@@ -4,6 +4,8 @@ Changes that users will notice are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 The first version.
 
 ### Added
@@ -16,6 +18,7 @@ The first version.
 - Searchable activity log
 - REST API with read and manage keys
 - Signed webhooks when a stream goes live, goes offline or has a problem
-- Install script with automatic TLS certificates
+- One-command installer that sets up Docker and TLS certificates
 
-[Unreleased]: https://github.com/lakshitha1629/Castnody/commits/dev
+[Unreleased]: https://github.com/lakshitha1629/Castnody/compare/v0.1.0...dev
+[0.1.0]: https://github.com/lakshitha1629/Castnody/releases/tag/v0.1.0
