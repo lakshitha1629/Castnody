@@ -1,10 +1,43 @@
-<img src="web/src/logo.svg" alt="castnody" width="320">
+<p align="center">
+  <img src="docs/media/logo.png" alt="castnody: Deploy. Stream. Adapt." width="420"><br>
+  <a href="#install">Install</a> •
+  <a href="#first-stream-in-five-steps">Quick start</a> •
+  <a href="docs/USER_GUIDE.md">User guide</a> •
+  <a href="docs/API.md">API</a> •
+  <a href="CHANGELOG.md">Changelog</a> •
+  <a href="https://lakshitha1629.github.io/Castnody/">Website</a>
+</p>
 
-Castnody is a self-hosted control panel for live video. Create a stream in the dashboard, point OBS at the RTMP address it gives you, and play the HLS URL anywhere. It does for live streams what Coolify does for web apps, and nothing else: no site hosting, no VOD, no editing.
+<p align="center">
+  <a href="https://github.com/lakshitha1629/Castnody/actions/workflows/build.yml"><img src="https://github.com/lakshitha1629/Castnody/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+  <a href="https://github.com/lakshitha1629/Castnody/releases"><img src="https://img.shields.io/github/v/release/lakshitha1629/Castnody?include_prereleases&label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Licence: AGPL-3.0"></a>
+  <a href="https://github.com/sponsors/lakshitha1629"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-0ef1c6" alt="Sponsor"></a>
+</p>
 
-## Install on a VPS
+Castnody is a free, open-source control panel for live video on your own server. Create a stream in the dashboard, point OBS at the address it gives you, and play the HLS URL on any website, app or player. It does for live streams what Coolify does for web apps.
 
-You need a Linux server with Docker and the Compose plugin, a domain pointing at it, and ports 80, 443 and 1935 open.
+> [!NOTE]
+> Castnody is at an early stage (0.1). Try your whole setup before you rely on it for a real broadcast.
+
+![The streams page, with a picture from each live stream, its viewers and its bitrate](docs/media/streams.png)
+
+## Features
+
+| | |
+|---|---|
+| **Streams** | Several at once, each with its own key, limits and settings. Stopping one does not touch the others. |
+| **Playback** | Standard HLS for browsers, phones, TVs and set-top boxes. Public, or only with signed links that expire. |
+| **Monitoring** | Live and peak viewers, sessions, traffic, input bitrate and server load, with CSV export |
+| **Diagnostics** | Preview, codecs, resolution, segment age and a searchable activity log. Unsupported input is explained. |
+| **Integration** | REST API with scoped keys, and signed webhooks with retries |
+| **Security** | Encrypted stream keys, encoder IP allowlists, no viewer IP addresses stored, no access to the Docker socket |
+
+![A stream's page, with its preview, encoder settings, playback URL and traffic](docs/media/stream.png)
+
+## Install
+
+You need a **Linux server** with **Docker** and the Compose plugin, a domain that points to it, and ports 80, 443 and 1935 open.
 
 ```sh
 git clone https://github.com/lakshitha1629/Castnody.git
@@ -12,82 +45,39 @@ cd Castnody
 ./install.sh stream.example.com you@example.com
 ```
 
-The script writes `.env` with generated secrets and starts the stack. Caddy gets the TLS certificate. The admin password is in `.env`.
+The script creates the secrets, starts everything and gets a TLS certificate. Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the new `.env` file.
 
-To try it on your own machine instead, run `./install.sh local` and open http://localhost:8080. On Windows, use Git Bash. If a port is taken, change it in `.env` (update `RTMP_URL` too if you move 1935) and run the script again.
+To try it on your own computer first, run `./install.sh local` and open http://localhost:8080.
 
-## Publishing
+[docs/INSTALL.md](docs/INSTALL.md) covers Windows, updating, backups, removing and troubleshooting.
 
-| OBS field | Value |
-| --- | --- |
-| Service | Custom |
-| Server | `rtmp://stream.example.com/live` |
-| Stream key | `news-live?key=<secret>`, copied from the stream's page |
+## First stream in five steps
 
-Send H.264 video and AAC audio with a 2 second keyframe interval. Nothing is transcoded, so other codecs are reported as a problem on the stream's page.
+1. Click **New stream** and give it a name.
+2. In OBS, open **Settings → Stream** and choose **Custom**. Paste the server and the stream key from the stream's page.
+3. Use H.264 video, AAC audio and a keyframe interval of 2 s.
+4. Start streaming. The picture appears in the dashboard after a few seconds.
+5. Copy the HLS URL into your player.
 
-The secret is sent as a query parameter so that it stays out of the media engine's logs and never appears in playback URLs. RTMP itself is not encrypted; RTMPS is not set up yet.
+## Known limitations
 
-## How it fits together
+- Video is passed through as it arrives. There is no transcoding, so viewers all get one quality.
+- RTMP from the encoder to the server is not encrypted. RTMPS is not available yet.
+- HLS is usually 10 to 20 seconds behind live.
+- Everything runs on one server. If it goes down, so do the streams.
+- Viewer numbers are estimates. The [user guide](docs/USER_GUIDE.md#what-the-numbers-mean) explains how they are counted.
+- There is no recording or video on demand.
 
-```
-OBS ──RTMP──> engine ──HLS──> edge ──> proxy ──HTTPS──> players
-                │ ▲                      │
-     may they   │ │ status,              │ dashboard
-     publish?   ▼ │ disconnect           ▼
-               api, worker <────────── browser
-                    │
-                    db
-```
+## Contributing
 
-- **engine**: MediaMTX. One shared instance, one path per stream. It asks the API before letting anyone publish.
-- **edge** (`server/src/edge.ts`): the only way to the HLS output. Checks playback tokens on playlists and segments, counts sessions and bytes, and caches segments in memory.
-- **worker** (`server/src/worker.ts`): polls the engine every 5 seconds for status, bitrate and segment freshness, enforces limits, sends webhooks, records server load and deletes old data.
-- **api** (`server/src/api.ts`): login, stream management and reports. Runs database migrations on start.
-- **proxy**: Caddy, serving the dashboard (`web/`) and TLS.
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems as described in [SECURITY.md](SECURITY.md).
 
-No container has access to the Docker socket.
+## Sponsor
 
-## What the numbers mean
+Castnody is free. If it saves you time or a hosting bill, you can [sponsor its development](https://github.com/sponsors/lakshitha1629).
 
-A viewer is a playback session that requested something in the last 30 seconds (`VIEWER_WINDOW_SECONDS`) and has fetched at least one segment. The edge puts a signed session id in each playlist, so people behind one NAT are counted separately and no viewer IP address is stored. Reloading the player starts a new session. Dashboard previews are left out of the viewer count, but their bytes are included in delivered traffic.
+## Licence
 
-Publisher IP addresses appear in the activity log when a connection is rejected. They are deleted with the log after `EVENTS_RETENTION_DAYS`.
+Castnody is licensed under the GNU Affero General Public License, version 3. See [LICENSE](LICENSE). If you run a changed version for other people, you have to offer them its source code.
 
-Plan bandwidth as viewers × bitrate: 100 viewers at 3 Mbps need about 300 Mbps.
-
-## Integrations
-
-The Settings page has API keys and webhooks. See [docs/api.md](docs/api.md) for the endpoints and how to verify a webhook.
-
-To use separate domains for the dashboard and playback, point both at the server, then set `SITE_ADDRESS`, `PUBLIC_URL` and `PLAYBACK_URL` in `.env` and run `./install.sh` again.
-
-## Upkeep
-
-Upgrade:
-
-```sh
-git pull && ./install.sh
-```
-
-Back up. Keep `.env` with the dump, because `APP_SECRET` decrypts the stream keys:
-
-```sh
-docker compose exec -T db pg_dump -U castnody -Fc castnody > castnody.dump
-```
-
-Restore:
-
-```sh
-docker compose stop api edge worker
-docker compose exec -T db pg_restore -U castnody -d castnody --clean --if-exists < castnody.dump
-docker compose start api edge worker
-```
-
-## Development
-
-```sh
-./install.sh local
-cd web && npm install && npm run dev      # dashboard with hot reload, using the local stack
-cd server && npm install && npm run check && npm test
-```
+It runs [MediaMTX](https://github.com/bluenviron/mediamtx), [Caddy](https://caddyserver.com/) and [PostgreSQL](https://www.postgresql.org/) as separate containers, each under its own licence. Castnody is an independent project and is not affiliated with Coolify or OBS.
