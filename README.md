@@ -59,7 +59,7 @@ To try it on your own computer, install Docker, clone this repository and run `.
 2. In your encoder, choose a custom RTMP server. Paste the server and the stream key from the stream's page.
 3. Use H.264 video, AAC audio and a keyframe interval of 2 s.
 4. Start streaming. The picture appears in the dashboard after a few seconds.
-5. Copy the HLS URL into your player.
+5. Copy the HLS URL into your player, or [put it on your website](docs/EMBED.md).
 
 ## Known limitations
 

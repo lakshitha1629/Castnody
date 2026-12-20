@@ -1,4 +1,4 @@
-# API
+# REST API and webhooks
 
 Create a key under Settings in the dashboard and send it with every request:
 
@@ -12,7 +12,7 @@ Request and response bodies are JSON. Errors look like `{"error": "Stream not fo
 
 ## Streams
 
-| Request | Key | |
+| Request | Key | What it does |
 | --- | --- | --- |
 | `GET /api/streams` | read | All streams with their current status and viewers |
 | `GET /api/streams/:id` | read | One stream |
@@ -27,7 +27,7 @@ Request and response bodies are JSON. Errors look like `{"error": "Stream not fo
 
 Fields for create and update:
 
-| Field | |
+| Field | Value |
 | --- | --- |
 | `name` | Required on create |
 | `slug` | Required on create. Lowercase letters, numbers and hyphens |
@@ -47,7 +47,7 @@ curl https://stream.example.com/api/streams \
 
 Protected streams need a signed link.
 
-| Request | Key | |
+| Request | Key | What it does |
 | --- | --- | --- |
 | `POST /api/streams/:id/playback-token` | manage | Body: `{"minutes": 60}`, up to 43200. Returns `url`, `token` and `expiresAt` |
 | `POST /api/streams/:id/revoke-tokens` | manage | Cancel every link made so far for this stream |
@@ -56,7 +56,7 @@ A viewer is cut off when their link expires, so make it last longer than the bro
 
 ## Reports
 
-| Request | Key | |
+| Request | Key | What it does |
 | --- | --- | --- |
 | `GET /api/metrics` | read | Traffic and estimated viewers over time |
 | `GET /api/metrics.csv` | read | The same as CSV |

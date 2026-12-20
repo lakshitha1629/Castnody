@@ -1,0 +1,107 @@
+  <div class="hero">
+    <h1>Live streaming on your own server</h1>
+    <p class="lead">Create a stream, connect your encoder, and play it on any website, app or TV. Castnody is a free, self-hosted streaming server with a control panel for everything in between.</p>
+    <div class="buttons">
+      <a class="btn main" href="#install">Install for free</a>
+      <a class="btn" href="https://github.com/lakshitha1629/Castnody">View the source</a>
+    </div>
+    <p class="small">Open source under AGPL-3.0. Runs on your own Linux server.</p>
+  </div>
+  <figure class="frame" id="demo">
+    <div class="video">
+      <video src="media/castnody-demo.mp4" poster="media/demo-poster.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Demo: a stream is created, goes live, plays on a website and a phone, and gets a private link"></video>
+      <button type="button" id="play" aria-label="Play the demo"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+    </div>
+    <figcaption>From a new stream to a viewer's phone, in 90 seconds. No sound.</figcaption></figure>
+
+  <section class="centre">
+    <h2>Start the encoder. Castnody does the rest.</h2>
+    <p>It checks the stream key, <a href="docs/rtmp-to-hls/">turns RTMP into HLS</a>, and counts who is watching.</p>
+    <svg class="flow" viewBox="0 0 960 320" role="img" aria-label="An encoder sends RTMP to Castnody, which delivers HLS to websites, mobile apps and TVs">
+      <path class="wire" d="M200 160H380"/>
+      <path class="wire" id="w1" d="M580 160C670 160 660 55 750 55"/>
+      <path class="wire" id="w2" d="M580 160H750"/>
+      <path class="wire" id="w3" d="M580 160C670 160 660 265 750 265"/>
+      <rect class="box" x="20" y="120" width="180" height="80" rx="12"/>
+      <text x="110" y="156" text-anchor="middle">Your encoder</text><text class="sub" x="110" y="179" text-anchor="middle">RTMP</text>
+      <rect class="hub" x="380" y="105" width="200" height="110" rx="14"/>
+      <text x="480" y="155" text-anchor="middle" style="font-size:22px">castnody</text><text class="sub" x="480" y="181" text-anchor="middle">your server</text>
+      <g text-anchor="middle">
+        <rect class="box" x="750" y="20" width="190" height="70" rx="12"/><text x="845" y="51">Website</text><text class="sub" x="845" y="73">HLS</text>
+        <rect class="box" x="750" y="125" width="190" height="70" rx="12"/><text x="845" y="156">Mobile app</text><text class="sub" x="845" y="178">HLS</text>
+        <rect class="box" x="750" y="230" width="190" height="70" rx="12"/><text x="845" y="261">TV or set-top box</text><text class="sub" x="845" y="283">HLS</text>
+      </g>
+      <g class="dot" fill="#0ef1c6">
+        <circle r="5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M200 160H380"/></circle>
+        <circle r="5"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#w1"/></animateMotion></circle>
+        <circle r="5"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#w2"/></animateMotion></circle>
+        <circle r="5"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#w3"/></animateMotion></circle>
+      </g>
+    </svg>
+  </section>
+
+  <section class="centre">
+    <h2>See what is on air, and what it costs you</h2>
+    <div class="shots">
+      <figure class="frame"><img loading="lazy" src="media/stream.png" srcset="media/stream-720.webp 720w, media/stream.png 1360w" sizes="(max-width:800px) calc(100vw - 58px), 540px" width="1360" height="850" alt="A stream's page, with its preview, encoder settings and playback URL">
+        <figcaption>Preview, encoder settings and playback URL.</figcaption></figure>
+      <figure class="frame"><img loading="lazy" src="media/traffic.png" srcset="media/traffic-720.webp 720w, media/traffic.png 1360w" sizes="(max-width:800px) calc(100vw - 58px), 540px" width="1360" height="850" alt="The traffic page, with charts for viewers and bandwidth, and the load on the server">
+        <figcaption>Viewers, bandwidth and server load.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="centre"><h2>Made for streams, and nothing else</h2></div>
+    <div class="grid">
+      <div><h3>Many streams, one server</h3><p>Each has its own key, limits and settings. Stopping one leaves the others on air.</p></div>
+      <div><h3>Plays everywhere</h3><p>Standard HLS for browsers, phones, TVs and set-top boxes. <a href="docs/embed-live-stream/">Put a stream on your website</a>.</p></div>
+      <div><h3>Signed links</h3><p>Playback links that expire, and that you can revoke within seconds.</p></div>
+      <div><h3>Viewer numbers</h3><p>Live and peak viewers, sessions and traffic for the last hour up to a month. Export them as CSV.</p></div>
+      <div><h3>Clear errors</h3><p>Wrong key, unsupported codec or stalled encoder: the activity log tells you which.</p></div>
+      <div><h3>Limits</h3><p>Cap the bitrate and the number of viewers, or only accept encoders from certain addresses.</p></div>
+      <div><h3>REST API</h3><p>Create streams and read their numbers from your own systems, with read or manage keys. <a href="docs/api/">See the API</a>.</p></div>
+      <div><h3>Webhooks</h3><p>A signed request when a stream goes live, drops or has a problem. Failed ones are tried again.</p></div>
+      <div><h3>Free certificates</h3><p>HTTPS is set up and renewed for your domain automatically.</p></div>
+    </div>
+  </section>
+
+  <section id="install" class="centre">
+    <h2>Install with one command</h2>
+    <p>Point a domain at your server and open ports 80, 443 and 1935. Then run this with your own domain and email.</p>
+    <div class="command"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/lakshitha1629/Castnody/main/install.sh | sudo sh -s -- stream.example.com you@example.com</code><button type="button" id="copy">Copy</button></div>
+    <p class="after">It sets up Docker if the server doesn't have it, then starts Castnody. The <a href="docs/install/">installation guide</a> covers trying it on your own computer, updating and backups.</p>
+  </section>
+
+  <section>
+    <div class="centre"><h2>Before you install</h2></div>
+    <div class="facts">
+      <div><h3>What do I need?</h3><p>A Linux server, a domain name that points to it, and an encoder that can send RTMP. You can also try Castnody on your own computer first.</p></div>
+      <div><h3>How many people can watch?</h3><p>It depends on your server's connection. 100 viewers at 3 Mbps need about 300 Mbps, or 135 GB an hour.</p></div>
+      <div><h3>How far behind live are viewers?</h3><p>Usually 10 to 20 seconds, which is normal for HLS. It suits broadcasts and events more than video calls.</p></div>
+      <div><h3>Does it change the video quality?</h3><p>No. Viewers get the H.264 video your encoder sends, in one quality. There is no transcoding, so a small server is enough.</p></div>
+      <div><h3>Can I keep a stream private?</h3><p>Yes. Viewers then need a signed link, which expires when you choose. You can cancel all links to a stream at once.</p></div>
+      <div><h3>Does it record?</h3><p>Not yet. Castnody is for live video only, with no recording or video on demand.</p></div>
+    </div>
+  </section>
+
+  <div class="sponsor">
+    <h2>Help keep it free</h2>
+    <p>There is no paid version. If Castnody saves you time or a hosting bill, you can sponsor the work on it.</p>
+    <a class="btn" href="https://github.com/sponsors/lakshitha1629">Become a sponsor</a>
+  </div>
+<script>
+const video = document.querySelector('video')
+const play = document.getElementById('play')
+// Hidden until it plays, so the browser does not draw a second play button.
+video.controls = false
+play.addEventListener('click', () => video.play())
+video.addEventListener('play', () => { play.hidden = true; video.controls = true })
+document.getElementById('copy').addEventListener('click', async (e) => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById('cmd').textContent)
+    e.target.textContent = 'Copied'
+  } catch {
+    getSelection().selectAllChildren(document.getElementById('cmd'))
+  }
+})
+</script>
