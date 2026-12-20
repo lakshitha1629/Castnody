@@ -20,7 +20,9 @@ Castnody is a free, open-source control panel for live video on your own server.
 > [!NOTE]
 > Version 0.1 is the first release. Run a test broadcast on your own server before an important event.
 
-![The streams page, a table with a picture, status, viewers and bitrate for each stream](docs/media/streams.png)
+[![A new stream is created, goes live, and plays on a website and a phone](docs/media/demo.gif)](https://lakshitha1629.github.io/Castnody/#demo)
+
+<p align="center"><a href="https://lakshitha1629.github.io/Castnody/#demo">Watch the full demo</a> (90 seconds, no sound)</p>
 
 ## Features
 
@@ -34,6 +36,8 @@ Castnody is a free, open-source control panel for live video on your own server.
 | **Security** | Encrypted stream keys, encoder IP allowlists, no viewer IP addresses stored, no access to the Docker socket |
 
 ![A stream's page, with its preview, encoder settings and playback URL](docs/media/stream.png)
+
+![The streams page, a table with a picture, status, viewers and bitrate for each stream](docs/media/streams.png)
 
 ## Install
 

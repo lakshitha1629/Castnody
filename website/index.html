@@ -42,6 +42,11 @@ h1{font-size:clamp(40px,7.2vw,76px);font-weight:700;line-height:1.04;letter-spac
 .hero .small{margin-top:18px}
 .frame{margin:64px 0 0;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .frame img{display:block;width:100%;height:auto;border-radius:10px}
+.video{position:relative}
+.video video{display:block;width:100%;height:auto;border-radius:10px;background:#040b16}
+#play{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:88px;height:88px;padding:0 0 0 4px;border:0;border-radius:50%;background:var(--mint);color:#04221c;box-shadow:0 12px 40px rgb(0 0 0/.5)}
+#play:hover{background:#5cf7d9}
+#play[hidden]{display:none}
 figcaption{padding:12px 8px 6px;color:var(--muted);font-size:15px;text-align:center}
 section{padding:112px 0 0}
 .centre{text-align:center}
@@ -71,6 +76,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 44px}
   .shots{grid-template-columns:1fr;gap:0}
   .shots .frame{margin-top:24px}
   header .optional{display:none}
+  #play{width:60px;height:60px}
   .command{flex-direction:column;align-items:stretch;padding:14px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dot{display:none}}
@@ -79,6 +85,7 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 44px}
 <body>
 <header><div class="wrap">
   <a class="name" href="#"><img src="favicon.svg" alt="">castnody</a>
+  <a class="optional" href="#demo">Demo</a>
   <a class="optional" href="#features">Features</a>
   <a class="optional" href="https://github.com/lakshitha1629/Castnody/blob/main/docs/USER_GUIDE.md">Docs</a>
   <a class="optional" href="https://github.com/lakshitha1629/Castnody/blob/main/docs/API.md">API</a>
@@ -98,8 +105,12 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 44px}
     </div>
     <p class="small">Open source under AGPL-3.0. Runs on your own Linux server.</p>
   </div>
-  <figure class="frame"><img src="media/streams.png" width="1360" height="850" alt="The streams page, a table with a picture, status, viewers and bitrate for each stream">
-    <figcaption>Every stream in one list, with its picture, viewers and bitrate.</figcaption></figure>
+  <figure class="frame" id="demo">
+    <div class="video">
+      <video src="media/castnody-demo.mp4" poster="media/demo-poster.jpg" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Demo: a stream is created, goes live, plays on a website and a phone, and gets a private link"></video>
+      <button type="button" id="play" aria-label="Play the demo"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+    </div>
+    <figcaption>From a new stream to a viewer's phone, in 90 seconds. No sound.</figcaption></figure>
 
   <section class="centre">
     <h2>Start the encoder. Castnody does the rest.</h2>
@@ -167,6 +178,12 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 44px}
 </main>
 <footer><div class="wrap small">Licensed under AGPL-3.0. <a href="https://github.com/lakshitha1629/Castnody/issues">Report a problem</a></div></footer>
 <script>
+const video = document.querySelector('video')
+const play = document.getElementById('play')
+// Hidden until it plays, so the browser does not draw a second play button.
+video.controls = false
+play.addEventListener('click', () => video.play())
+video.addEventListener('play', () => { play.hidden = true; video.controls = true })
 document.getElementById('copy').addEventListener('click', async (e) => {
   try {
     await navigator.clipboard.writeText(document.getElementById('cmd').textContent)
