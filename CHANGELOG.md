@@ -4,6 +4,8 @@ Changes that users will notice are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
 ### Fixed
 
 - The picture of a live stream sometimes stayed black in the streams list
@@ -24,5 +26,6 @@ The first version.
 - Signed webhooks when a stream goes live, goes offline or has a problem
 - One-command installer that sets up Docker and TLS certificates
 
-[Unreleased]: https://github.com/lakshitha1629/Castnody/compare/v0.1.0...dev
+[Unreleased]: https://github.com/lakshitha1629/Castnody/compare/v0.1.1...dev
+[0.1.1]: https://github.com/lakshitha1629/Castnody/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/lakshitha1629/Castnody/releases/tag/v0.1.0
