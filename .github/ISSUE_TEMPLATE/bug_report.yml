@@ -24,14 +24,14 @@ body:
     id: encoder
     attributes:
       label: Encoder or player
-      description: For example OBS 32.2.2, VLC or Safari on iOS 26
+      description: Name and version, for example FFmpeg 8 or Safari on iOS 26
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
       placeholder: |
         1. Create a stream
-        2. Publish from OBS
+        2. Publish from the encoder
         3. …
     validations:
       required: true

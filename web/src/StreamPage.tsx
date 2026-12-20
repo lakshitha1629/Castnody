@@ -23,7 +23,7 @@ function Connection({ stream, onRotate }: { stream: Stream; onRotate: () => void
         </button>
         <button type="button" className="quiet" onClick={onRotate}>Replace</button>
       </CopyField>
-      <p className="note">In OBS, open Settings, Stream, choose Custom and paste both. Use H.264 video, AAC audio and a
+      <p className="note">Choose a custom RTMP server in your encoder and paste both. Use H.264 video, AAC audio and a
         keyframe interval of 2 s.</p>
     </Card>
   )
@@ -176,7 +176,7 @@ export function StreamPage({ id, tab = '' }: { id: string; tab?: string }) {
             await post('rotate-key')
             setKeyVersion((n) => n + 1)
           }}>
-          The current key stops working and the encoder is disconnected. Paste the new key into OBS to go live again.
+          The current key stops working and the encoder is disconnected. Paste the new key into your encoder to go live again.
         </Confirm>
       )}
       {asking === 'revoke' && (

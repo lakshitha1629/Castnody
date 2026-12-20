@@ -15,7 +15,7 @@ Open an [issue](https://github.com/lakshitha1629/Castnody/issues/new/choose) wit
 
 1. Set up the project as described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 2. Run `npm run check` and `npm test` in `server`, and `npm run build` in `web`.
-3. Try the change with a real stream from OBS or FFmpeg.
+3. Try the change with a real stream from an encoder or FFmpeg.
 4. Add a line under **Unreleased** in `CHANGELOG.md` if users will notice the change.
 
 Commit messages start with a short label:

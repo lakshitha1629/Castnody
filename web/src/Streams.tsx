@@ -107,7 +107,7 @@ export function Streams() {
           <div className="empty">
             <span className="tile"><Icon name="streams" /></span>
             <h2>Set up your first stream</h2>
-            <p>Give it a name and you get an RTMP address and key for OBS, plus a playback URL for your player.</p>
+            <p>Give it a name and you get an RTMP address and key for your encoder, plus a playback URL for your player.</p>
             <button className="primary" onClick={() => setCreating(true)}><Icon name="plus" />New stream</button>
           </div>
         </Card>

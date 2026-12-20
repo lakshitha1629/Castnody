@@ -1,6 +1,6 @@
 import type { StreamRow } from './streams.ts'
 
-/** Segments follow keyframes, and OBS can leave 8-10 s between those. */
+/** Segments follow keyframes, and some encoders leave 8-10 s between those. */
 export const STALE_MS = 20_000
 
 export type Observation = {

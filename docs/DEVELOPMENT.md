@@ -28,13 +28,13 @@ After changing the server, run `./install.sh` from the top folder to rebuild the
 ## How it fits together
 
 ```text
-OBS ──RTMP──> engine ──HLS──> edge ──> proxy ──HTTPS──> players
-                │ ▲                      │
-     may they   │ │ status,              │ dashboard
-     publish?   ▼ │ disconnect           ▼
-               api, worker <────────── browser
-                    │
-                    db
+encoder ──RTMP──> engine ──HLS──> edge ──> proxy ──HTTPS──> players
+                    │ ▲                      │
+         may they   │ │ status,              │ dashboard
+         publish?   ▼ │ disconnect           ▼
+                   api, worker <────────── browser
+                        │
+                        db
 ```
 
 - **engine** is MediaMTX. All streams share it, with one path each. It asks the API before letting anyone publish.

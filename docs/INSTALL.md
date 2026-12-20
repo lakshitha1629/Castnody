@@ -80,7 +80,7 @@ Something else uses that port. Change it in `.env` as described above.
 **The browser warns about the certificate.**
 Check that the domain points to this server and that ports 80 and 443 are open, then look at `docker compose logs proxy`.
 
-**OBS cannot connect.**
+**The encoder cannot connect.**
 Check that port 1935 is open. If the stream's activity says "wrong stream key", copy the key again. It includes the part before `?key=`.
 
 **The stream shows "Problem".**

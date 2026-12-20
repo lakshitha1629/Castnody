@@ -17,7 +17,7 @@ Versions below 1.0.0 are marked as pre-releases on GitHub.
 
 1. On `dev`, set the new version: `cd server && npm version 0.2.0 --no-git-tag-version`.
 2. In `CHANGELOG.md`, move the entries from **Unreleased** to a section such as `## [0.2.0] - 2027-01-15`, and update the links at the bottom.
-3. Update an existing install and publish a stream from OBS.
+3. Update an existing install and publish a stream from an encoder.
 4. Merge `dev` into `main` with a pull request.
 5. Tag the merged commit and push the tag:
 

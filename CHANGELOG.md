@@ -4,7 +4,7 @@ Changes that users will notice are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-19
+## [0.1.0] - 2026-12-20
 
 The first version.
 

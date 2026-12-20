@@ -4,7 +4,7 @@
 
 Each stream's page shows what to enter in your encoder:
 
-| OBS field | Example |
+| Encoder setting | Example |
 |---|---|
 | Service | Custom |
 | Server | `rtmp://stream.example.com/live` |

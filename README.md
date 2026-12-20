@@ -15,10 +15,10 @@
   <a href="https://github.com/sponsors/lakshitha1629"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-0ef1c6" alt="Sponsor"></a>
 </p>
 
-Castnody is a free, open-source control panel for live video on your own server. Create a stream in the dashboard, point OBS at the address it gives you, and play the HLS URL on any website, app or player. It does for live streams what Coolify does for web apps.
+Castnody is a free, open-source control panel for live video on your own server. Create a stream in the dashboard, connect any RTMP encoder, and play the HLS URL on a website, in an app or on a TV. You keep the video, the viewer numbers and the bill under your own control.
 
 > [!NOTE]
-> Castnody is at an early stage (0.1). Try your whole setup before you rely on it for a real broadcast.
+> Version 0.1 is the first release. Run a test broadcast on your own server before an important event.
 
 ![The streams page, a table with a picture, status, viewers and bitrate for each stream](docs/media/streams.png)
 
@@ -52,7 +52,7 @@ To try it on your own computer, install Docker, clone this repository and run `.
 ## First stream in five steps
 
 1. Click **New stream** and give it a name.
-2. In OBS, open **Settings → Stream** and choose **Custom**. Paste the server and the stream key from the stream's page.
+2. In your encoder, choose a custom RTMP server. Paste the server and the stream key from the stream's page.
 3. Use H.264 video, AAC audio and a keyframe interval of 2 s.
 4. Start streaming. The picture appears in the dashboard after a few seconds.
 5. Copy the HLS URL into your player.
@@ -78,4 +78,4 @@ Castnody is free. If it saves you time or a hosting bill, you can [sponsor its d
 
 Castnody is licensed under the GNU Affero General Public License, version 3. See [LICENSE](LICENSE). If you run a changed version for other people, you have to offer them its source code.
 
-It runs [MediaMTX](https://github.com/bluenviron/mediamtx), [Caddy](https://caddyserver.com/) and [PostgreSQL](https://www.postgresql.org/) as separate containers, each under its own licence. Castnody is an independent project and is not affiliated with Coolify or OBS.
+It runs [MediaMTX](https://github.com/bluenviron/mediamtx), [Caddy](https://caddyserver.com/) and [PostgreSQL](https://www.postgresql.org/) as separate containers, each under its own licence.
