@@ -77,7 +77,14 @@ export function Snapshot({ stream }: { stream: Stream }) {
         hls?.destroy()
         video.removeAttribute('src')
       }
-      video.onloadeddata = () => {
+      // The start position can fall just before the first frame. hls.js only skips such a gap while playing.
+      video.onprogress = video.onseeking = () => {
+        const { buffered } = video
+        // 0.1 s in, because browsers round currentTime down
+        if (buffered.length && video.currentTime < buffered.start(0)) video.currentTime = buffered.start(0) + 0.1
+      }
+      video.onloadeddata = video.onseeked = () => {
+        if (done || video.seeking || video.readyState < video.HAVE_CURRENT_DATA) return
         const canvas = ref.current
         if (canvas && !closed) {
           canvas.width = 640
